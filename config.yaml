@@ -1,0 +1,120 @@
+# ============================================================
+# Git Commit Quality Review - 配置文件
+# 所有行为由此单一 YAML 文件驱动
+# 环境变量引用：${ENV:VAR_NAME} 或 ${ENV:VAR_NAME:default}
+# ============================================================
+
+# --- Git 仓库配置 ---
+git:
+  repo_path: "/path/to/your/local/repo"       # 本地已克隆仓库路径（必填）
+  remote: "origin"                              # 远端名称
+  branch: "main"                               # 跟踪分支
+  auto_fetch: true                              # 运行前自动 git pull（更新本地代码）
+
+# --- 评审范围配置 ---
+review:
+  # 人员白名单：只评审这些 git author email 的提交
+  authors:
+    - "developer1@example.com"
+    - "developer2@example.com"
+
+  exclude_merges: true                          # 排除 merge commit
+  max_diff_lines: 3000                          # 单 commit diff 最大行数（超出截断）
+  max_commits_per_run: 50                       # 单次运行最多评审提交数（超出截断并告警）
+  timezone: "Asia/Shanghai"                     # 时区（用于工作日计算）
+
+# --- 静态检查规则 ---
+static_checks:
+  enabled_rules:
+    # - "commit_message_format"                   # 提交信息格式检查
+    - "commit_size"                             # 提交规模检查（文件数/行数）
+    - "require_test"                            # 源码改动需带测试
+    - "secret_scan"                             # 密钥/敏感信息扫描
+    # - "file_pattern"                          # 文件命名规范（可选启用）
+
+  # 提交信息格式（Conventional Commits）
+  commit_message_regex: "^(feat|fix|docs|style|refactor|perf|test|chore|ci|build|revert)(\\(.+\\))?!?: .{1,100}$"
+
+  # 提交规模限制
+  max_files_per_commit: 30                      # 单提交最大文件数
+  max_diff_lines_per_commit: 1000               # 单提交最大 diff 行数（静态检查用，区别于LLM截断）
+
+  # 源码目录模式（用于 require_test 规则：这些目录下的改动需带测试文件）
+  src_patterns:
+    - "src/**"
+    - "lib/**"
+    - "app/**"
+
+  # 测试文件模式（用于 require_test 规则：匹配这些模式视为测试文件）
+  test_patterns:
+    - "**/test_*.py"
+    - "**/*_test.py"
+    - "**/test/**"
+    - "**/tests/**"
+    - "**/*.spec.ts"
+    - "**/*.test.ts"
+
+  # 密钥扫描正则列表
+  secret_patterns:
+    - '-----BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----'
+    - '(password|passwd|secret|token|api_key|apikey)\s*[:=]\s*["''\w]'
+    - 'ghp_[a-zA-Z0-9]{36}'
+    - 'AKIA[0-9A-Z]{16}'
+
+# --- OpenCode Review Skill 配置 ---
+opencode:
+  command: "opencode"                           # opencode 命令行路径
+  skill_dir: "./skills/code-review"             # skill 目录
+  spec_file: "./specs/review_spec.md"           # review 规格文件
+  timeout: 300                                  # 单提交超时（秒）
+  retries: 2                                    # 失败重试次数
+  # 以下适配 opencode 1.17.x CLI: opencode run "prompt" --file <文件> --format json
+  subcommand: "run"                             # opencode 子命令
+  input_flag: "--file"                          # 输入文件参数
+  model: ""                                     # 模型（留空用默认），如 "gpt-4o"
+  model_flag: "--model"                         # 模型参数
+  agent: ""                                     # agent（留空用默认）
+  agent_flag: "--agent"                         # agent 参数
+
+# --- 邮件配置 ---
+email:
+  smtp_host: "smtp.internal.example.com"        # SMTP 服务器地址
+  smtp_port: 25                                 # 端口（固定 25）
+  from_addr: "code-review@example.com"          # 发件人地址
+  to_addrs:                                     # 收件人列表
+    - "tech-lead@example.com"
+  cc_author: false                              # 是否抄送提交作者（按 git author email）
+  subject_prefix: "[Code Review]"               # 邮件主题前缀
+
+# --- 触发调度 ---
+trigger:
+  mode: "manual"                                # 运行模式: manual / poll / webhook
+  poll_interval_minutes: 60                     # poll 模式下的轮询间隔（分钟）
+  webhook:
+    host: "0.0.0.0"
+    port: 8080
+
+# --- 报告归档 ---
+archive:
+  enabled: true
+  dir: "./archive"                              # 归档目录
+
+# --- 节假日列表（YYYY-MM-DD 格式，这些日期不被视为工作日）---
+# 上一个工作日会自动跳过周末 + 以下节假日
+holidays:
+  - "2026-01-01"    # 元旦
+  - "2026-01-28"    # 春节
+  - "2026-01-29"
+  - "2026-01-30"
+  - "2026-01-31"
+  - "2026-02-01"
+  - "2026-02-02"
+  - "2026-02-03"
+  - "2026-05-01"    # 劳动节
+  - "2026-10-01"    # 国庆节
+  - "2026-10-02"
+  - "2026-10-03"
+  - "2026-10-04"
+  - "2026-10-05"
+  - "2026-10-06"
+  - "2026-10-07"

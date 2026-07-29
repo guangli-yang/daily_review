@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# 运行时生成物
+.review_tmp/
+.review_state.json
+.acceptance_work/
+.acceptance_tmp/
+
+# 部署包 / 归档
+daily_review_deploy.tar.gz
+archive/
+
+# 编辑器 / 系统
+.DS_Store
+*.swp

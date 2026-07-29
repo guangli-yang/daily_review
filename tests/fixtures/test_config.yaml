@@ -1,0 +1,86 @@
+# ============================================================
+# 测试用配置文件 — 用于端到端流程验证
+# ============================================================
+
+# --- Git 仓库配置 ---
+git:
+  repo_path: "/tmp/daily_review_test_repo"
+  remote: "origin"
+  branch: "main"
+  auto_fetch: false                              # 测试环境不 fetch
+
+# --- 评审范围配置 ---
+review:
+  authors:
+    - "developer@example.com"                    # 只评审 Developer 的提交
+  exclude_merges: true
+  max_diff_lines: 3000
+  max_commits_per_run: 50
+  timezone: "Asia/Shanghai"
+
+# --- 静态检查规则 ---
+static_checks:
+  enabled_rules:
+    - "commit_message_format"
+    - "commit_size"
+    - "require_test"
+    - "secret_scan"
+
+  commit_message_regex: "^(feat|fix|docs|style|refactor|perf|test|chore|ci|build|revert)(\\(.+\\))?!?: .{1,100}$"
+
+  max_files_per_commit: 30
+  max_diff_lines_per_commit: 1000
+
+  src_patterns:
+    - "src/**"
+    - "lib/**"
+    - "app/**"
+
+  test_patterns:
+    - "**/test_*.py"
+    - "**/*_test.py"
+    - "**/test/**"
+    - "**/tests/**"
+    - "**/*.spec.ts"
+    - "**/*.test.ts"
+
+  secret_patterns:
+    - '-----BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----'
+    - '(password|passwd|secret|token|api_key|apikey)\s*[:=]\s*["''\w]'
+    - 'ghp_[a-zA-Z0-9]{36}'
+    - 'AKIA[0-9A-Z]{16}'
+
+# --- OpenCode Review Skill 配置 ---
+opencode:
+  command: "opencode"
+  skill_dir: "./skills/code-review"
+  spec_file: "./specs/review_spec.md"
+  timeout: 300
+  retries: 2
+  subcommand: "run"
+  input_flag: "--file"
+
+# --- 邮件配置 ---
+email:
+  smtp_host: "smtp.internal.example.com"
+  smtp_port: 25
+  from_addr: "code-review@example.com"
+  to_addrs:
+    - "tech-lead@example.com"
+  cc_author: false
+  subject_prefix: "[Code Review]"
+
+# --- 触发调度 ---
+trigger:
+  mode: "manual"
+
+# --- 报告归档 ---
+archive:
+  enabled: true
+  dir: "./tests/fixtures/archive"
+
+# --- 节假日列表 ---
+holidays:
+  - "2026-01-01"
+  - "2026-05-01"
+  - "2026-10-01"

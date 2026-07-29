@@ -1,0 +1,5 @@
+PyYAML>=6.0
+requests>=2.28
+# 以下为可选依赖，需 serve（poll/webhook）模式时安装：
+# flask>=2.3
+# apscheduler>=3.10
