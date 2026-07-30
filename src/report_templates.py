@@ -11,7 +11,13 @@
 =============================================================================
 """
 from datetime import datetime
+from html import escape as _html_escape
 from typing import Any
+
+
+def _esc(text) -> str:
+    """HTML 转义自由文本，确保 & < > 在邮件中正确显示为字面字符。"""
+    return _html_escape(str(text), quote=True)
 
 
 # =============================================================================
@@ -92,7 +98,7 @@ def _md_summary(report: Any) -> str:
             icon = "🔴" if sev == "HIGH" else "🟡" if sev == "MEDIUM" else "🔵"
             lines.append(
                 f"{i}. {icon} **[{sev}]** [{issue['sha_short']}] "
-                f"{issue['author_name']}: {issue['detail'][:150]}"
+                f"{issue['author_name']}: {issue['detail']}"
             )
     else:
         lines.append("无高危或中等问题。")
@@ -152,13 +158,13 @@ def _md_commit_detail(entry: dict, index: int) -> str:
             icon_s = "🔴" if d["severity"] == "high" else "🟡" if d["severity"] == "medium" else "🔵"
             lines.append(
                 f"| {d['source']} | {icon_s} {sev} | {d['rule']} | -{d['deduction']} "
-                f"| {d['reason'][:100]} | {d['suggestion'][:100]} |"
+                f"| {d['reason']} | {d['suggestion']} |"
             )
         lines.append("")
 
     # ── AI 综述 ──
     if entry.get("ai_success") and entry.get("ai_summary"):
-        lines.append(f"> {entry['ai_summary'][:300]}")
+        lines.append(f"> {entry['ai_summary']}")
         lines.append("")
 
     lines.extend(["---", ""])
@@ -304,7 +310,7 @@ def _html_summary(report: Any) -> str:
             sev = issue["severity"]
             html += (
                 f'<li><span class="badge badge-{sev}">{sev.upper()}</span> '
-                f'[{issue["sha_short"]}] {issue["detail"][:120]}</li>'
+                f'[{issue["sha_short"]}] {_esc(issue["detail"])}</li>'
             )
         html += "</ul>"
     html += "</div></div>"
@@ -358,8 +364,8 @@ def _html_commit_card(entry: dict, index: int) -> str:
                 f'<tr><td>{d["source"]}</td>'
                 f'<td><span class="badge badge-{sev}">{sev.upper()}</span></td>'
                 f'<td>{d["rule"]}</td><td>-{d["deduction"]}</td>'
-                f'<td style="font-size:12px">{d["reason"][:100]}</td>'
-                f'<td style="font-size:12px">{d["suggestion"][:100]}</td></tr>'
+                f'<td style="font-size:12px">{_esc(d["reason"])}</td>'
+                f'<td style="font-size:12px">{_esc(d["suggestion"])}</td></tr>'
             )
         html += "</table>"
     else:
@@ -367,7 +373,7 @@ def _html_commit_card(entry: dict, index: int) -> str:
 
     # AI 综合评语
     if entry.get("ai_success") and entry.get("ai_summary"):
-        html += f'<div style="margin-top:8px;padding:8px 12px;background:#f0f7ff;border-radius:4px;font-size:12px;color:#555">📝 {entry["ai_summary"][:300]}</div>'
+        html += f'<div style="margin-top:8px;padding:8px 12px;background:#f0f7ff;border-radius:4px;font-size:12px;color:#555">📝 {_esc(entry["ai_summary"])}</div>'
 
     html += "</div>"
     return html

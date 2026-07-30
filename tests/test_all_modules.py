@@ -1086,6 +1086,63 @@ class TestReport:
         md = report.to_markdown()
         assert "2026-07-20" in md
 
+    def test_report_text_not_truncated(self):
+        """回归：超长的问题描述/建议/综述在渲染输出中完整出现（修复截断缺陷）"""
+        from src.report import Report
+        from src.report_templates import render_html, render_markdown
+
+        long_detail = (
+            "代码中未对用户输入做任何校验，直接将 request.body 传入 SQL 查询存在注入风险，"
+            "可能导致数据库被拖库。建议在 DAO 层统一加入 PreparedStatement 参数化，并对所有"
+            "外部输入做白名单校验。注意泛型类型 List<int> 与 a & b 的边界处理。" * 2
+        )
+        long_reason = "原因：未对用户输入做任何校验，直接将 body 传入查询，" + "存在 SQL 注入与越权风险，" * 10
+        long_suggestion = "建议：使用 PreparedStatement 参数化查询，" + "并对所有外部输入做白名单校验，" * 10
+        long_comment = "AI 发现：缺少输入验证，存在注入风险，" + "建议立即修复高危问题，" * 10
+        long_summary = "本次提交存在高危安全问题：SQL 注入风险。" + "建议开发者立即修复高危问题后再合并代码，" * 20
+
+        report = Report("2026-07-20")
+        commit = {"sha": "a" * 40, "author_name": "developer1", "author_email": "d@e.com",
+                  "date": "2026-07-20", "message": "feat: add login",
+                  "files": ["src/login.py"], "stats": {"added": 50, "deleted": 10}}
+        static = [{
+            "passed": False, "severity": "high", "rule": "security",
+            "detail": long_detail, "deduction": 15, "suggestion": long_suggestion,
+        }]
+        ai = {
+            "success": True,
+            "findings": [{"severity": "high", "category": "安全性", "comment": long_comment}],
+            "deduction_details": [{
+                "severity": "high", "rule": "安全性", "category": "安全性",
+                "reason": long_reason, "suggestion": long_suggestion,
+            }],
+            "summary": long_summary,
+        }
+        report.add_commit_result(commit, static, ai)
+        report.finalize()
+
+        md = render_markdown(report)
+        html = render_html(report)
+
+        # Markdown：长文本应完整出现，未被 [:N] 截断
+        assert long_detail in md
+        assert long_reason in md
+        assert long_suggestion in md
+        assert long_comment in md
+        assert long_summary in md
+
+        # HTML：长文本应完整出现（无特殊字符部分不会被转义改变）
+        assert long_reason in html
+        assert long_suggestion in html
+        assert long_comment in html
+        assert long_summary in html
+
+        # HTML 转义：含 < > & 的文本必须转义为实体，避免被当作标签吞掉
+        assert "List&lt;int&gt;" in html
+        assert "a &amp; b" in html
+        # Markdown 路径不做转义，保留原始字符
+        assert "List<int>" in md
+
 
 # =============================================================================
 # 9. state — 状态持久化

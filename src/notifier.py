@@ -9,6 +9,7 @@
 import logging
 import smtplib
 import time
+from html import escape as _esc
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from email.utils import formatdate, formataddr
@@ -182,7 +183,7 @@ body {{ font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #333; max-wid
                 sev_class = f"badge-{issue['severity']}"
                 html += (f'<li><span class="badge {sev_class}">{sev}</span> '
                          f'[{issue["sha_short"]}] {issue["author_name"]}: '
-                         f'{issue["detail"][:120]}</li>')
+                         f'{_esc(issue["detail"])}</li>')
             html += "</ul>"
 
         html += "</div>"
@@ -207,13 +208,13 @@ body {{ font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #333; max-wid
                     sev = r.get("severity", "low")
                     html += (f'<div class="finding">'
                              f'<span class="badge badge-{sev}">{sev.upper()}</span> '
-                             f'{r.get("detail", "")[:120]}'
+                             f'{_esc(r.get("detail", ""))}'
                              f'</div>')
                 for f in entry.get("ai_findings", [])[:3]:
                     sev = f.get("severity", "low")
                     html += (f'<div class="finding">'
                              f'<span class="badge badge-{sev}">{sev.upper()}</span> '
-                             f'[{f.get("category", "代码质量")}] {f.get("comment", "")[:120]}'
+                             f'[{_esc(f.get("category", "代码质量"))}] {_esc(f.get("comment", ""))}'
                              f'</div>')
                 if len(entry.get("ai_findings", [])) > 3:
                     html += f'<div class="finding">... 还有 {len(entry["ai_findings"]) - 3} 条 AI 发现</div>'
