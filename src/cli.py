@@ -62,11 +62,11 @@ def run_review(config: dict, config_path: str = "config.yaml") -> bool:
     review_date_str = review_date.isoformat()
     logger.info(f"[工作日] 目标日期: {review_date_str}")
 
-    # ---- 3. 状态检查（防同日重跑） ----
-    state = ReviewState()
-    if state.is_date_sent(review_date):
-        logger.info(f"[状态] {review_date_str} 已发送过报告，跳过本次运行")
-        return True
+    # # ---- 3. 状态检查（防同日重跑） ----
+    # state = ReviewState()
+    # if state.is_date_sent(review_date):
+    #     logger.info(f"[状态] {review_date_str} 已发送过报告，跳过本次运行")
+    #     return True
 
     # ---- 4. 扫描提交 ----
     scanner = Scanner(git, calendar, config)
